@@ -1,6 +1,6 @@
 import os
 import sys
-import urllib.request
+import requests
 
 # Laster ned Premier League-data fra football-data.co.uk.
 # Filene lagres som data/2004.csv, data/2005.csv, ... der tallet er året sesongen
@@ -11,6 +11,9 @@ import urllib.request
 #
 # Bruk:  python download_data.py            -> laster ned til data/
 #        python download_data.py annen_mappe -> laster ned til en annen mappe
+#
+# Bruker requests i stedet for urllib fordi Python fra python.org på Mac
+# ikke finner systemets SSL-sertifikater. requests har med sine egne.
 
 FORSTE_SESONG = 2004
 SISTE_SESONG = 2026
@@ -29,6 +32,9 @@ for slutt_aar in range(FORSTE_SESONG, SISTE_SESONG + 1):
         continue
 
     print(f"Laster ned {url} -> {sti}")
-    urllib.request.urlretrieve(url, sti)
+    svar = requests.get(url, timeout=30)
+    svar.raise_for_status()   # stopper med feilmelding hvis serveren svarer 404 e.l.
+    with open(sti, "wb") as f:
+        f.write(svar.content)
 
 print("Ferdig.")
