@@ -32,7 +32,7 @@ To check the simulation, I predicted the final table in the same ten seasons wit
 
 ## The first version
 
-The first version got 37.1% accuracy on 194 matches. Always guessing a home win would have got 38.7% on the same matches. It also used information from the test period, the test was too small, and XGBoost overfitted. The old code and the list of what I changed are in [first_version](first_version).
+The first version got 37.1% accuracy on 194 matches. Always guessing a home win would have got 38.7% on the same matches. I suspected several problems, such as data leakage and a test set that was too small, and used Claude to check and measure them. XGBoost also turned out to be overfitting. The old code and the list of what I changed are in [first_version](first_version).
 
 ## Limitations
 
@@ -42,13 +42,20 @@ The first version got 37.1% accuracy on 194 matches. Always guessing a home win 
 - The home advantage in ELO (60 points) is an assumption I haven't tested.
 - The model doesn't know about injuries, transfers, new managers or European matches.
 
+## What I learned
+
+- A model can look better than it is if it sees information from the test period. That is why every number for a match now only uses earlier matches.
+- Football data should be tested over time: train on past seasons, then predict the next one.
+- When a model gives probabilities, log loss says more than accuracy, because it punishes being confident and wrong.
+- A simple model can beat XGBoost when there isn't much data.
+- Overfitting is easy to miss if you only look at training results. XGBoost got 98% right in training and 47% on new seasons.
+- My football opinions need testing too. I thought rest days and head-to-head record would matter, but neither improved the predictions.
+
 ## How I used Claude
 
-I made the decisions about football and features: how many seasons to use, how team strength should work, and which ideas to test. Claude suggested shots on target and the goal model, and I chose to use them.
+I picked the original features and spotted most of the issues in the first version before measuring them. When I went through it again, I dropped fixture difficulty, decided how promoted teams should start and chose which football ideas to test.
 
-Claude wrote most of the code, and I made small changes here and there.
-
-I learned about choosing a model, cleaning dates, visualising data and overfitting.
+Claude wrote most of the code. It suggested the goal model and shots on target, and I kept them because they improved the results.
 
 ## How to run
 
