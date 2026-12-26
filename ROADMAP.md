@@ -59,7 +59,7 @@ every metric.
 | Accuracy only | `model.py:213`. Beats always-home on accuracy (47.3 vs 44.6) but loses on log loss, Brier and RPS | High | Log loss + Brier + RPS + calibration + baselines | Proper scoring rules |
 | README file names | README says `predictions_2027.csv`, repo has `fixture_predictions_2027.csv`, `model.py` writes `prediksjoner_2027.csv` and `simulert_tabell_2027.csv` | Low | Align names | Reproducibility |
 | 90 matches silently dropped | 2003/04 and 2004/05 lose 45 each due to extra commas and `on_bad_lines="skip"` | Medium | Truncate rows to header length (see `les_sesong` in audit) | Data validation |
-| `2027.csv` missing from repo | Fixed in commit `0f3432b` | – | – | Reproducibility |
+| `2027.csv` missing from repo | Fixed in commit `d498495` | – | – | Reproducibility |
 | Coventry gets ELO 1500 | 34 of 44 teams end below 1500, so a promoted team with no history is rated mid-table | Medium | Promoted teams start at the mean of the relegated | New entities |
 | Frozen features for 2026/27 | All 380 fixtures use form and ELO from May 2026. Round 38 gets the same features as round 1 | Medium | Predict one round at a time, or update ratings inside Monte Carlo | Prediction horizon |
 | Small things | Monte Carlo has no seed, `weight` is always 1.0, "Confident" tick at P >= 0.80 hits 64 % | Low | Seed, remove, remove | Reproducibility |
