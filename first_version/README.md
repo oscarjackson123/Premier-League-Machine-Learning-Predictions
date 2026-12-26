@@ -1,8 +1,10 @@
 # First version
 
-My first attempt, from the summer of 2026. It is not used by the current model. I kept it to show what changed.
+My first attempt, from the summer of 2026. The current model doesn't use it. I kept it to show what changed.
 
-`model.py` is unchanged, so it still has the file paths from my own computer and won't run as it is. `audit.py` recreates it and measures how much each issue mattered. Run it from the project folder with `python first_version/audit.py`.
+`model.py` was mostly written by Claude. It is unchanged, so it still has the file paths from my own computer and won't run as it is. It got 37.1% accuracy on 194 matches, where always guessing a home win gets 38.7%.
+
+`audit.py` was written by Claude to measure how much each issue mattered. It builds the same features and model, but also includes 90 matches that `model.py` lost when loading the files. That gives 42.8% on the same 194 matches, which shows how unstable such a small test is. Run it from the project folder with `python first_version/audit.py`.
 
 | Issue | What I did about it |
 |---|---|

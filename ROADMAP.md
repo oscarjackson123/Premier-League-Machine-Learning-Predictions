@@ -1,20 +1,18 @@
 # Roadmap
 
-## Done
+## Next: publish the prediction
 
-- Load and check all 23 seasons, 8,740 matches
-- Test the model season by season and compare it with bookmaker odds
-- ELO and shots on target without using future matches
-- Goal model and simulation of the rest of the season
-- Check the simulation on ten earlier seasons
+After round 19 is played and before round 20 starts:
 
-## Next
+1. Download the new results with `python download_data.py`
+2. Run `python -m src.simuler` and `python -m src.figur`
+3. Commit the prediction file with its date
+4. Put the figure at the top of the README
 
-- Publish the prediction for 2026/27 after round 19, when half the season is played
-- Compare it with the real table in May
+In May, compare the prediction with the real table.
 
 ## Ideas for later
 
+- Let recent seasons count more than old ones when training the goal model
 - Expected goals (xG), if I find data for earlier seasons
 - European matches, to test properly if tired teams do worse
-- Let Claude explain a prediction using the numbers from the model
