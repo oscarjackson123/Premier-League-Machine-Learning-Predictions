@@ -11,26 +11,37 @@ LAGNAVN = {"Man United": "Man Utd", "Tottenham": "Spurs"}
 
 
 def les_sesong(sti):
-    # TODO (Oscar): les én sesongfil og returner en DataFrame.
-    #
-    # Krav:
-    #  - encoding="latin-1"
-    #  - noen gamle filer har rader med flere felt enn headeren. Ikke kast dem
-    #    (det er det on_bad_lines="skip" gjør, og det mistet 90 kamper).
-    #    Kutt dem heller til header-lengden.
-    #  - fjern rader der FTR mangler (tom rad nederst i 2015.csv)
-    #  - legg til kolonnen "Sesong" = året sesongen slutter, hentet fra filnavnet
-    #    (2004.csv -> 2004, altså sesongen 2003/04)
-    raise NotImplementedError
+    # Noen gamle filer har rader med flere felt enn headeren.
+    # Kutter dem til riktig lengde i stedet for å miste kampene.
+    with open(sti, encoding="latin-1") as f:
+        antall_kolonner = len(f.readline().rstrip("\n").split(","))
+
+    df = pd.read_csv(sti, encoding="latin-1", engine="python",
+                     on_bad_lines=lambda rad: rad[:antall_kolonner])
+    df = df[df["FTR"].notna()].copy()  # tom rad nederst i 2015.csv
+
+    # 2004.csv er sesongen 2003/04
+    df["Sesong"] = int(os.path.basename(sti)[:4])
+    return df
 
 
 def last_alt():
-    # TODO (Oscar): les alle sesongfilene (ikke 2027.csv, det er terminlista),
-    # slå dem sammen, og:
-    #  - parse Date (dayfirst=True, format="mixed")
-    #  - sorter på Date med kind="stable" (stabil sortering gir samme rekkefølge hver gang)
-    #  - map lagnavn med LAGNAVN
-    #  - legg til HomePoints og AwayPoints (3/1/0)
-    #  - valider: assert at hver sesong har 380 kamper, og at FTR bare er H/D/A.
-    #    En assert som feiler høyt er bedre enn data som er stille feil.
-    raise NotImplementedError
+    filer = sorted(glob.glob(os.path.join(DATA_DIR, "20??.csv")))
+    filer = [f for f in filer if not f.endswith("2027.csv")]  # terminlista
+    if not filer:
+        raise FileNotFoundError("Fant ingen sesongfiler, kjør python download_data.py først")
+
+    df = pd.concat([les_sesong(f) for f in filer], ignore_index=True)
+    df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, format="mixed")
+    # Stabil sortering gir samme rekkefølge på kamper samme dag hver gang
+    df = df.sort_values("Date", kind="stable").reset_index(drop=True).copy()
+
+    df["HomeTeam"] = df["HomeTeam"].replace(LAGNAVN)
+    df["AwayTeam"] = df["AwayTeam"].replace(LAGNAVN)
+    df["HomePoints"] = df["FTR"].map({"H": 3, "D": 1, "A": 0})
+    df["AwayPoints"] = df["FTR"].map({"H": 0, "D": 1, "A": 3})
+
+    # Stopper med en gang hvis dataene er feil
+    assert df["FTR"].isin(["H", "D", "A"]).all(), "Ugyldig resultat i FTR"
+    assert (df.groupby("Sesong").size() == 380).all(), "En sesong har ikke 380 kamper"
+    return df
