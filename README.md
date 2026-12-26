@@ -2,74 +2,43 @@
 
 ![tests](https://github.com/oscarjackson123/Premier-League-Machine-Learning-Predictions/actions/workflows/tests.yml/badge.svg)
 
-A machine learning model that predicts Premier League match outcomes for the 2026/27 season. Built as a self-directed summer project while studying AI at the University of Bergen (UIB).
+This project predicts how the rest of the 2026/27 Premier League season will go. It estimates how strong each team is right now, turns that into expected goals for every remaining match, and plays out the rest of the season 10,000 times.
 
-## What it does
-
-- Predicts the result (home win / draw / away win) for all 380 matches in the 2026/27 Premier League season
-- Outputs win probabilities for each match (P(H), P(D), P(A))
-- Simulates the full season 1000 times using Monte Carlo simulation to estimate each team's chances of winning the title, finishing top 4, or getting relegated
+I started it in the summer of 2026 while studying AI at the University of Bergen. The first version had some issues, so I went through it again in December and fixed them. I chose the direction and the ideas to test, and used Claude to write much of the code.
 
 ## How it works
 
-The model uses XGBoost, which builds decision trees sequentially where each tree learns from the mistakes of the previous one. I originally chose it over logistic regression and random forest based on accuracy on a small test set. The evaluation below shows that this was the wrong choice, and the model is being rebuilt (see `ROADMAP.md`).
+1. Each team has an ELO rating that goes up or down after every match. Over the summer a team keeps 65% of its distance from the average, and promoted teams start at the average rating of the teams that went down.
+2. The model also looks at shots on target for and against over the last 20 matches.
+3. Two Poisson regressions turn the difference in ELO and shots into expected goals, one for the home team and one for the away team.
+4. The simulation starts from the current table and plays the remaining matches 10,000 times, updating ELO along the way.
 
-### Features
+## Results
 
-| Feature | Description |
-|---|---|
-| ELO rating | A rating system where teams gain or lose points based on match results. Initialized using total historical points so that clubs like Arsenal and Man Utd start higher than newly promoted sides |
-| Recent form | Average points per game over the last 5 matches |
-| Goals scored/conceded | Average over the last 5 matches |
-| FDR (Fixture Difficulty Rating) | Official Premier League difficulty rating per fixture (1=easy, 5=hard) |
-| H2H (Head-to-Head) | Historical win/draw/loss ratio between the two teams |
+Each season from 2016/17 to 2025/26 is predicted using only the seasons before it, 3,800 matches in total. Log loss measures how good the probabilities are, and lower is better.
 
-### Training
+| Model | Accuracy | Log loss |
+|---|---|---|
+| Always the same probabilities (how often home, draw and away happen) | 44.6% | 1.067 |
+| First version, tested without future data | 47.3% | 1.261 |
+| Current model | 54.2% | 0.967 |
+| Bookmaker (Bet365) | 55.6% | 0.953 |
 
-- Data: 23 seasons of Premier League data (2003/04 to 2025/26), sourced from [football-data.co.uk](https://www.football-data.co.uk)
-- `model.py` was tested on 194 matches from January to May 2026 and got 37.1% accuracy. That test set is too small, and some features leaked information from the test period, so I no longer use that number
+To check the simulation, I predicted the final table in the same ten seasons with 160 matches played. The model missed by 5.5 points per team on average, against 6.9 if every team just keeps its current points per match. The 80% intervals held the real result 77% of the time, so they are a bit too narrow.
 
-### Evaluation
+I follow a lot of football, so I had opinions about what should matter, and tested them one at a time. Shots on target helped the most. Form over the last 5 matches barely helped, and head-to-head record and rest days didn't help at all.
 
-Models are now tested with walk-forward validation: each season from 2016/17 to 2025/26 is predicted using only the seasons before it, 3,800 matches in total. Lower is better for log loss, Brier and RPS.
+## What I fixed from the first version
 
-| Model | Accuracy | Log loss | Brier | RPS |
-|---|---|---|---|---|
-| Class frequencies (always home) | 44.6% | 1.067 | 0.645 | 0.233 |
-| Bookmaker (Bet365) | 55.6% | 0.953 | 0.564 | 0.194 |
-| Current XGBoost, leakage removed | 47.3% | 1.261 | 0.702 | 0.244 |
+- Team strength was calculated with matches from the test period, so the 37.1% accuracy I reported couldn't be trusted. The numbers for a match now only use matches played before it, and there is a test for that.
+- The test set was only 194 matches. It is now ten full seasons.
+- XGBoost overfitted and was too confident. When it gave the home team more than an 80% chance, the home team won 64% of the time. I replaced it with the goal model above.
 
-The current XGBoost model picks the right result more often than always guessing home, but its probabilities are worse than just using the historical frequencies, because it is far too confident. This also means the published 2026/27 predictions and simulated table should not be trusted yet.
-
-The two baselines come from `src/evaluate.py`, the XGBoost row from `audit/audit.py`.
-
-### Monte Carlo simulation
-
-Rather than always picking the most likely result, the model runs the full season 1000 times. In each run, match results are sampled randomly based on the model's probabilities. This gives a more realistic picture of how the season could play out, for example "Arsenal wins the title in 44% of simulations", rather than a single fixed prediction.
+The old code and the full list are in [first_version](first_version).
 
 ## Limitations
 
-The model is based on historical match data only and does not account for:
-- Manager changes between seasons
-- Transfer activity and squad changes
-- Injuries or suspensions
-
-This means teams going through big changes may be over or underestimated. Adding pre-season odds or transfer data as features would likely improve this.
-
-## Files
-
-| File | Description |
-|---|---|
-| `src/data.py` | Loads and validates all seasons |
-| `src/evaluate.py` | Metrics, baselines and walk-forward validation |
-| `tests/` | Tests, run on every push |
-| `audit/audit.py` | Audit of the original model |
-| `model.py` | Original model, predictions and simulation (still has absolute paths) |
-| `download_data.py` | Downloads the historical match data |
-| `data/2027.csv` | Fixture list for 2026/27 |
-| `data/fdr_2027.csv` | Fixture difficulty ratings for 2026/27 |
-| `data/fixture_predictions_2027.csv` | Predictions from the original model |
-| `data/simulated_table_2027.csv` | Simulated table from the original model |
+The model doesn't know about injuries, transfers, new managers or European matches. Expected goals (xG) is only in the data for the current season, so I couldn't train on it.
 
 ## How to run
 
@@ -78,17 +47,23 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python download_data.py
-python -m src.evaluate
-python -m pytest
+python -m src.simuler
+python -m src.figur
 ```
 
-## Tools and libraries
+`python -m src.maalmodell` prints the results table, `python -m src.ideer` tests the football ideas and `python -m pytest` runs the tests.
 
-- Python
-- pandas, numpy
-- XGBoost
-- scikit-learn
+## Files
 
-## About
+| File | Description |
+|---|---|
+| `src/data.py` | Loads and checks the match data |
+| `src/features.py` | ELO, form and shots |
+| `src/evaluate.py` | Metrics, baselines and testing season by season |
+| `src/ideer.py` | Tests the football ideas |
+| `src/maalmodell.py` | The goal model |
+| `src/simuler.py` | Simulates the rest of the season |
+| `src/sjekk_simulering.py` | Checks the simulation on ten old seasons |
+| `src/figur.py` | Makes the table image |
 
-Built during summer 2026 as a self-directed learning project alongside the Kaggle ML micro-courses and Anthropic's courses on building with AI. Claude was used as a learning aid throughout the process.
+Match data is from [football-data.co.uk](https://www.football-data.co.uk).
