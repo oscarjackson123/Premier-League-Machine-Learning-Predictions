@@ -4,8 +4,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.data import last_alt
-from src.evaluate import metrikker, walk_forward
-from src.features import legg_til_elo, legg_til_form
+from src.evaluate import KLASSER, walk_forward
+from src.features import legg_til_elo, legg_til_ideer, legg_til_skudd
 
 # Tester fotballideer én om gangen: blir modellen bedre når den får vite dette?
 # Innstillinger velges på VALG. TEST brukes bare til å se om det holder på nye sesonger.
@@ -16,6 +16,7 @@ TEST = range(2017, 2027)
 def logreg(kolonner):
     def modell(train, test):
         m = make_pipeline(StandardScaler(), LogisticRegression())
+        # 0, 1, 2 gir kolonnene i samme rekkefølge som KLASSER
         m.fit(train[kolonner], train["FTR"].map({"H": 0, "D": 1, "A": 2}))
         return m.predict_proba(test[kolonner])
     return modell
@@ -39,24 +40,20 @@ def main():
     k, behold = velg_elo(df)
     print(f"\nValgt ELO: k={k}, behold={behold}")
     df, _ = legg_til_elo(df, k, behold)
-    df, _ = legg_til_form(df)
+    df, _ = legg_til_skudd(df)
+    df = legg_til_ideer(df)
 
     ideer = {
         "Bare ELO": [],
         "Form siste 5": ["Maal5"],
-        "Form siste 10": ["Maal10"],
-        "Form siste 20": ["Maal20"],
-        "Form hele sesongen": ["MaalSesong"],
-        "Skudd på mål, sesongen": ["SkuddSesong"],
         "Skudd på mål, siste 20": ["Skudd20"],
-        "Sterk hjemmebane": ["Hjemmebane"],
         "Innbyrdes oppgjør": ["Innbyrdes"],
         "Hviledager": ["Hvile"],
     }
     modeller = {navn: logreg(["EloDiff"] + kol) for navn, kol in ideer.items()}
     for tittel, sesonger in [("VALG 2008/09-2015/16", VALG), ("TEST 2016/17-2025/26", TEST)]:
-        tabell, _, y, P = walk_forward(df, modeller, sesonger)
-        fasit = np.array([["H", "D", "A"].index(u) for u in y])
+        tabell, y, P = walk_forward(df, modeller, sesonger)
+        fasit = np.array([KLASSER.index(utfall) for utfall in y])
         tap = {n: -np.log(p[np.arange(len(y)), fasit]) for n, p in P.items()}
         # Forskjell fra bare ELO, per kamp. Negativ = bedre.
         diff = {n: t - tap["Bare ELO"] for n, t in tap.items()}

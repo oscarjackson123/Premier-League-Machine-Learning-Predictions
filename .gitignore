@@ -18,4 +18,3 @@ venv/
 data/*.csv
 !data/2027.csv
 !data/prediksjon_*.csv
-data/logoer/

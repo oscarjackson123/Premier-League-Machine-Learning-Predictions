@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 from src.data import DATA_DIR, last_alt, last_denne_sesongen
-from src.features import legg_til_elo, legg_til_form
+from src.features import K, forventet_hjemme, legg_til_elo, legg_til_skudd
 from src.maalmodell import Maalmodell
 
 ANTALL = 10000  # antall ganger vi spiller resten av sesongen
@@ -15,16 +15,15 @@ def plassering(poeng, maalforskjell, maal):
     return np.argsort(rekkefolge, axis=1) + 1
 
 
-def simuler(historie, spilt, gjenstaar, k=10, hjemmefordel=60, seed=1):
+def simuler(historie, spilt, gjenstaar, seed=1):
     # historie = tidligere sesonger, spilt = kampene så langt denne sesongen
-    trening, _ = legg_til_elo(historie)
-    trening, _ = legg_til_form(trening)
-    modell = Maalmodell().tren(trening)
+    # elo_naa og skudd_naa er styrken til hvert lag akkurat nå
+    kamper = pd.concat([historie, spilt], ignore_index=True)
+    kamper, elo_naa = legg_til_elo(kamper)
+    kamper, skudd_naa = legg_til_skudd(kamper)
 
-    # Styrken til hvert lag akkurat nå
-    alle_kamper = pd.concat([historie, spilt], ignore_index=True)
-    _, elo_naa = legg_til_elo(alle_kamper)
-    _, skudd = legg_til_form(alle_kamper)
+    # Modellen trenes bare på de ferdige sesongene
+    modell = Maalmodell().tren(kamper.head(len(historie)))
 
     lag = sorted(set(spilt["HomeTeam"]) | set(spilt["AwayTeam"]))
     nr = {t: i for i, t in enumerate(lag)}
@@ -50,7 +49,7 @@ def simuler(historie, spilt, gjenstaar, k=10, hjemmefordel=60, seed=1):
     for kamp in gjenstaar.itertuples():
         h, b = nr[kamp.HomeTeam], nr[kamp.AwayTeam]
         elo_diff = elo[:, h] - elo[:, b]
-        skudd_diff = np.full(ANTALL, skudd[kamp.HomeTeam] - skudd[kamp.AwayTeam])
+        skudd_diff = np.full(ANTALL, skudd_naa[kamp.HomeTeam] - skudd_naa[kamp.AwayTeam])
         fh, fb = modell.forventede_maal(elo_diff, skudd_diff)
         mh, mb = rng.poisson(fh), rng.poisson(fb)
 
@@ -62,10 +61,10 @@ def simuler(historie, spilt, gjenstaar, k=10, hjemmefordel=60, seed=1):
         maal[:, b] += mb
 
         # ELO oppdateres underveis, så et lag kan få en god eller dårlig periode
-        forventet = 1 / (1 + 10 ** ((-elo_diff - hjemmefordel) / 400))
         resultat = np.where(mh > mb, 1, np.where(mh == mb, 0.5, 0))
-        elo[:, h] += k * (resultat - forventet)
-        elo[:, b] -= k * (resultat - forventet)
+        endring = K * (resultat - forventet_hjemme(elo_diff))
+        elo[:, h] += endring
+        elo[:, b] -= endring
 
     plass = plassering(poeng, maalforskjell, maal)
 
