@@ -3,7 +3,7 @@ Audit-skript for model.py. Rører ikke model.py, men bygger de samme
 featurene på nytt med en "lekkasje"-bryter, slik at vi kan måle hva
 lekkasjen faktisk er verdt. Kjør fra prosjektmappa:
 
-    .venv/bin/python audit/audit.py
+    .venv/bin/python first_version/audit.py
 """
 import glob
 import os
@@ -284,7 +284,7 @@ def hoved():
     print("\n" + "=" * 80)
     print("D. FDR: trening vs fixtures (train/serve skew)")
     print("=" * 80)
-    fdr27 = pd.read_csv(os.path.join(DATA, "fdr_2027.csv"))
+    fdr27 = pd.read_csv(os.path.join(os.path.dirname(__file__), "fdr_2027.csv"))
     fdr_2026 = rang_til_fdr(tabell(df[df["Sesong"] == 2026]))
     fdr27["fallback_home"] = fdr27["HomeTeam"].map(fdr_2026)
     fdr27["fallback_away"] = fdr27["AwayTeam"].map(fdr_2026)

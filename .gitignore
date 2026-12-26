@@ -14,9 +14,8 @@ venv/
 *.log
 
 # Data fra football-data.co.uk lastes ned med download_data.py.
-# Terminlista og FDR-fila kan ikke lastes ned, så de committes.
+# Terminlista og prediksjonene kan ikke lastes ned, så de committes.
 data/*.csv
 !data/2027.csv
-!data/fdr_2027.csv
-!data/fixture_predictions_2027.csv
-!data/simulated_table_2027.csv
+!data/prediksjon_*.csv
+data/logoer/
