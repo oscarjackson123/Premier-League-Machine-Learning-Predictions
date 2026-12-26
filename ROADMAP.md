@@ -43,7 +43,9 @@ matches).
 The reported 37.1 % accuracy is measured on 194 matches (1 Jan to 24 May
 2026, not the full 2025/26 season). Standard error is about 3.5 pp. Loading
 the 90 matches that `on_bad_lines="skip"` silently drops moves the number
-to 42.8 % with no other change. Walk-forward over 10 seasons without
+to 42.8 % with no other change. Keeping those matches out but using a
+stable date sort, which only reorders same-day matches, gives 41.8 %. The
+number is that fragile. Walk-forward over 10 seasons without
 leakage, the model gets 47.3 % accuracy but log loss 1.26 against 1.07 for
 a class-frequency baseline. It is heavily overfit (98 % train accuracy) and
 badly calibrated. Logistic regression on ELO difference alone beats it on
@@ -53,8 +55,8 @@ every metric.
 
 | Problem | Evidence | Severity | Fix | Concept |
 |---|---|---|---|---|
-| FDR leakage from the 2026 table | `model.py:53` builds `fdr_fallback` from the final 2025/26 table and applies it to all 8 650 matches. Removing FDR entirely leaves accuracy unchanged (42.8 %), log loss 1.335 to 1.320 | High in principle, small in effect | FDR from the previous season, or drop it | Target leakage, point-in-time correctness |
-| ELO init from the whole dataset | `model.py:78` sums points over all 23 seasons incl. test. Arsenal starts at 1798, Luton 1304. Honest init (all 1500) drops the same split from 42.8 to 36.6 %, log loss 1.335 to 1.463 | High | All start 1500, k about 20, promoted teams get the mean of the relegated | Leakage via global statistics |
+| FDR leakage from the 2026 table | `model.py:53` builds `fdr_fallback` from points won in Jan to May 2026 (not the final 2025/26 table), which is exactly the test period, and applies it to all 8 650 matches. Removing FDR entirely leaves accuracy unchanged (42.8 %), log loss 1.335 to 1.320 | High in principle, small in effect | FDR from the previous season, or drop it | Target leakage, point-in-time correctness |
+| ELO init from the whole dataset | `model.py:78` sums points over all 23 seasons incl. test. Arsenal starts at 1798, Luton 1304. Honest init (all 1500) alone moves the same split from 42.8 to 40.2 %, log loss 1.335 to 1.397. With honest FDR as well: 36.6 %, log loss 1.463 | High | All start 1500, k about 20, promoted teams get the mean of the relegated | Leakage via global statistics |
 | k=2 makes ELO static | Median ELO range per team over 23 seasons: 49 points (k=20: 194). Rank correlation start vs end 0.977. With honest init, ELO barely separates teams | High | k about 20, choose k by walk-forward log loss | Hyperparameters chosen by predictive power |
 | Train/serve skew on FDR | Meaning is inverted. Training: HomeFDR = home team's strength. Fixtures: HomeFDR = opponent's strength. corr(official HomeFDR, strength[home]) = -0.02, corr with strength[away] = 0.46. Arsenal-Coventry: training would give 5, fixture file gives 2 | High for the 2026/27 predictions | One FDR definition in both places, or drop | Training-serving skew, feature contracts |
 | Split is not a season | Test = 194 matches, Jan to May 2026. README claims 2025/26 (380). SE about 3.5 pp | High | Walk-forward over seasons | Temporal validation, test-set power |
