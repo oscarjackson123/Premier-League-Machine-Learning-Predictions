@@ -25,13 +25,7 @@ def les_sesong(sti):
     return df
 
 
-def last_alt():
-    filer = sorted(glob.glob(os.path.join(DATA_DIR, "20??.csv")))
-    filer = [f for f in filer if not f.endswith("2027.csv")]  # terminlista
-    if not filer:
-        raise FileNotFoundError("Fant ingen sesongfiler, kjør python download_data.py først")
-
-    df = pd.concat([les_sesong(f) for f in filer], ignore_index=True)
+def rydd(df):
     df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, format="mixed")
     # Stabil sortering gir samme rekkefølge på kamper samme dag hver gang
     df = df.sort_values("Date", kind="stable").reset_index(drop=True).copy()
@@ -40,6 +34,32 @@ def last_alt():
     df["AwayTeam"] = df["AwayTeam"].replace(LAGNAVN)
     df["HomePoints"] = df["FTR"].map({"H": 3, "D": 1, "A": 0})
     df["AwayPoints"] = df["FTR"].map({"H": 0, "D": 1, "A": 3})
+    return df
+
+
+def last_denne_sesongen():
+    # Kampene som er spilt i 2026/27, og kampene som gjenstår
+    spilt = rydd(les_sesong(os.path.join(DATA_DIR, "2027_resultater.csv")))
+
+    terminliste = pd.read_csv(os.path.join(DATA_DIR, "2027.csv"))
+    terminliste = terminliste.rename(columns={"Home Team": "HomeTeam", "Away Team": "AwayTeam"})
+    terminliste["Date"] = pd.to_datetime(terminliste["Date"], dayfirst=True)
+    ferdige = set(zip(spilt["HomeTeam"], spilt["AwayTeam"]))
+    igjen = [kamp not in ferdige for kamp in zip(terminliste["HomeTeam"], terminliste["AwayTeam"])]
+    gjenstaar = terminliste[igjen].sort_values("Date", kind="stable").reset_index(drop=True)
+
+    assert len(spilt) + len(gjenstaar) == 380, "Lagnavn eller kamper stemmer ikke med terminlista"
+    return spilt, gjenstaar
+
+
+def last_alt():
+    filer = sorted(glob.glob(os.path.join(DATA_DIR, "20??.csv")))
+    filer = [f for f in filer if not f.endswith("2027.csv")]  # terminlista
+    if not filer:
+        raise FileNotFoundError("Fant ingen sesongfiler, kjør python download_data.py først")
+
+    df = pd.concat([les_sesong(f) for f in filer], ignore_index=True)
+    df = rydd(df)
 
     # Stopper med en gang hvis dataene er feil
     assert df["FTR"].isin(["H", "D", "A"]).all(), "Ugyldig resultat i FTR"
