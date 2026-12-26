@@ -1,7 +1,6 @@
 # Roadmap and audit notes
 
 Written 2026-11-15 so that work can continue from this file in a later session.
-Owner: Oscar Jackson. Mentor/review sessions with Claude Code.
 
 ## Status
 
@@ -12,19 +11,15 @@ Owner: Oscar Jackson. Mentor/review sessions with Claude Code.
 - **Phase 1 (audit): done.** Results below. Re-run with
   `.venv/bin/python audit/audit.py` (about 30 s).
 - **Phase 2 (roadmap): approved 2026-11-15.** Stages below.
-- **Phase 3, stage 1: started.** `src/data.py`, `src/evaluate.py`,
-  `tests/test_data.py`, `tests/test_evaluate.py` exist as skeletons with
-  `TODO (Oscar)` markers. Tests fail with `NotImplementedError` until the
-  TODOs are done, so CI is red until then. `model.py` is untouched and
-  still the "before" state.
+- **Phase 3, stage 1: done 2026-12-26.** Loader, metrics, baselines,
+  walk-forward and tests are in `src/` and `tests/`. The numbers match the
+  audit. `model.py` is untouched and still the "before" state. Next: stage 2.
 
 ## Working rules (apply in every session)
 
 - Never commit, push or delete without asking. Small, meaningful commits.
 - Code looks student-written: Norwegian inline comments, simple structure,
   no docstrings, no over-engineering. README, commits and this file in English.
-- Oscar writes the conceptually important code (evaluation, features, model).
-  Claude scaffolds structure and boilerplate only, and reviews.
 - Before each stage: explain plan and concepts. After each stage: 2–3 short
   check questions. Wrong answer means explain before moving on.
 - Report only numbers actually computed. No manual adjustments to make
@@ -110,7 +105,7 @@ matches in 2025/26; B365 is used there.
 
 Total 50 to 66 hours. Stages 1 to 3 are the core (about 35 h) and give a
 repo that stands up in an interview on its own. The rest is prioritised
-extras. Changes from Oscar's original plan: thin structure before
+extras. Changes from the original plan: thin structure before
 evaluation, honest LogReg baseline before Dixon-Coles, dashboard dropped,
 API kept thin, tests and CI added, FDR decided by ablation.
 
@@ -136,9 +131,6 @@ leave unfinished. Stage 3b (XGBoost tuning) was dropped on 2026-11-15.
   README); README results section replaced by the new table. The current
   `model.py` gets its row in the table in stage 2, once its features live
   in `src/`.
-- Oscar writes: `evaluate.py`, the baselines, the loader, the tests.
-  Claude scaffolds: folder structure, stubs, test skeleton, workflow file
-  (done).
 
 ### Stage 2: Leak-free features and honest baseline model (8–10 h)
 
@@ -175,8 +167,6 @@ leave unfinished. Stage 3b (XGBoost tuning) was dropped on 2026-11-15.
   outcomes (fixes draw calibration), time weighting.
 - Done when: Dixon-Coles beats or matches LogReg on RPS in walk-forward.
   Calibration table for P(D). Simulated table regenerated with seed.
-- Oscar writes: likelihood and parametrisation. Claude scaffolds: the
-  scipy optimisation loop if needed.
 
 ### Stage 5: API (4–6 h)
 

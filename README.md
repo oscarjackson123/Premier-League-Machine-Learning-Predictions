@@ -1,5 +1,7 @@
 # Premier League Match Prediction Model
 
+![tests](https://github.com/oscarjackson123/Premier-League-Machine-Learning-Predictions/actions/workflows/tests.yml/badge.svg)
+
 A machine learning model that predicts Premier League match outcomes for the 2026/27 season. Built as a self-directed summer project while studying AI at the University of Bergen (UIB).
 
 ## What it does
@@ -10,7 +12,7 @@ A machine learning model that predicts Premier League match outcomes for the 202
 
 ## How it works
 
-The model uses XGBoost, which builds decision trees sequentially where each tree learns from the mistakes of the previous one. I tested logistic regression and random forest first, but XGBoost gave consistently better accuracy so I went with that.
+The model uses XGBoost, which builds decision trees sequentially where each tree learns from the mistakes of the previous one. I originally chose it over logistic regression and random forest based on accuracy on a small test set. The evaluation below shows that this was the wrong choice, and the model is being rebuilt (see `ROADMAP.md`).
 
 ### Features
 
@@ -25,12 +27,21 @@ The model uses XGBoost, which builds decision trees sequentially where each tree
 ### Training
 
 - Data: 23 seasons of Premier League data (2003/04 to 2025/26), sourced from [football-data.co.uk](https://www.football-data.co.uk)
-- Train/test split: trained on all seasons before 2026, tested on the 2025/26 season
-- Accuracy on test set: **37.1%**
+- `model.py` was tested on 194 matches from January to May 2026 and got 37.1% accuracy. That test set is too small, and some features leaked information from the test period, so I no longer use that number
 
-### A note on accuracy
+### Evaluation
 
-37% might look low, but predicting football is genuinely hard. Even professional models rarely get above 55-60% because of how random the sport is. A model that always predicts the home team would get around 45%, but that is not useful. This model predicts all three outcomes and gives probabilities for each, which is more meaningful than just picking a winner.
+Models are now tested with walk-forward validation: each season from 2016/17 to 2025/26 is predicted using only the seasons before it, 3,800 matches in total. Lower is better for log loss, Brier and RPS.
+
+| Model | Accuracy | Log loss | Brier | RPS |
+|---|---|---|---|---|
+| Class frequencies (always home) | 44.6% | 1.067 | 0.645 | 0.233 |
+| Bookmaker (Bet365) | 55.6% | 0.953 | 0.564 | 0.194 |
+| Current XGBoost, leakage removed | 47.3% | 1.261 | 0.702 | 0.244 |
+
+The current XGBoost model picks the right result more often than always guessing home, but its probabilities are worse than just using the historical frequencies, because it is far too confident. This also means the published 2026/27 predictions and simulated table should not be trusted yet.
+
+The two baselines come from `src/evaluate.py`, the XGBoost row from `audit/audit.py`.
 
 ### Monte Carlo simulation
 
@@ -49,10 +60,27 @@ This means teams going through big changes may be over or underestimated. Adding
 
 | File | Description |
 |---|---|
-| `model.py` | Main script that loads data, trains the model, and generates predictions |
-| `fdr_2027.csv` | Fixture difficulty ratings for all 380 matches in 2026/27 |
-| `predictions_2027.csv` | Predicted outcomes and probabilities for all 380 matches |
-| `simulated_table_2027.csv` | Simulated league table with title, top 4 and relegation probabilities |
+| `src/data.py` | Loads and validates all seasons |
+| `src/evaluate.py` | Metrics, baselines and walk-forward validation |
+| `tests/` | Tests, run on every push |
+| `audit/audit.py` | Audit of the original model |
+| `model.py` | Original model, predictions and simulation (still has absolute paths) |
+| `download_data.py` | Downloads the historical match data |
+| `data/2027.csv` | Fixture list for 2026/27 |
+| `data/fdr_2027.csv` | Fixture difficulty ratings for 2026/27 |
+| `data/fixture_predictions_2027.csv` | Predictions from the original model |
+| `data/simulated_table_2027.csv` | Simulated table from the original model |
+
+## How to run
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python download_data.py
+python -m src.evaluate
+python -m pytest
+```
 
 ## Tools and libraries
 
